@@ -3,8 +3,19 @@ using System.Collections.Generic;
 
 public class MyLinkedList<T> : ICollection<T>
 {
-    public MyLinkedListNode<T> First { get; private set; }
-    public MyLinkedListNode<T> Last { get; private set; }
+
+    public MyLinkedListNode<T> First { get; set; }
+    private MyLinkedListNode<T> last;
+    public MyLinkedListNode<T> Last
+    {
+        get { return last; }
+        private set
+        {
+            last = value;
+            if (last != null)
+                last.Next = null;
+        }
+    }
 
     private int count = 0;
     public int Count => count;
@@ -13,13 +24,25 @@ public class MyLinkedList<T> : ICollection<T>
 
     public void Add(T item)
     {
-        Last = new MyLinkedListNode<T>(item);
+        var newNode = new MyLinkedListNode<T>(item);
+
+        if (item == null) return;
+        if (Count == 0)
+        {
+            Last = First = newNode;
+        }
+        else
+        {
+            Last = newNode;
+            Last.Previous = Last;
+        }
         count++;
     }
 
     public void Clear()
     {
-        while (Count > 0)
+        var current = First;
+        while (current != null)
         {
             First.Next = null;
             count--;
@@ -28,14 +51,14 @@ public class MyLinkedList<T> : ICollection<T>
 
     public bool Contains(T item)
     {
-        int i = Count;
-        while (i > 0)
+        var current = First;
+        while (current != null)
         {
-            if (First.Next.Equals(item)) //EqualityComparer<T>
+            if (current.Equals(item)) //EqualityComparer<T>
             {
                 return true;
             }
-            i--;
+            current = current.Next;
         }
         return false;
     }
@@ -47,9 +70,11 @@ public class MyLinkedList<T> : ICollection<T>
 
     public IEnumerator<T> GetEnumerator()
     {
-        for (int i = 0; i < Count; i++)
+        var current = First;
+        while (current != null)
         {
-            yield return First.Next.Value;
+            yield return current.Value;
+            current = current.Next;
         }
     }
 
@@ -72,9 +97,10 @@ public class MyLinkedList<T> : ICollection<T>
 
         var newNode = new MyLinkedListNode<T>(item);
 
-        First.Next = newNode;
+        First.Previous = newNode;
         First = newNode;
         First.Previous = null;
+        count++;
     }
     public void AddLast(T item)
     {
@@ -90,21 +116,25 @@ public class MyLinkedList<T> : ICollection<T>
         Last.Previous = Last;
         count++;
     }
+
     //public MyLinkedListNode<T> AddBefore(MyLinkedListNode<T> target, MyLinkedListNode<T> item)
     //{
     //    return new MyLinkedListNode<T>(item);
     //}
     public MyLinkedListNode<T> AddBefore(MyLinkedListNode<T> target, T item)
     {
-        var Next = First.Next;
+        var current = First.Next;
         var newNode = new MyLinkedListNode<T>(item);
-        for (int i = 0; i < count; i++)
+        while (current != null)
         {
-            if (Next == target)
+            if (current == target)
             {
-                target.Previous.Value = item;
+                var temp = target.Previous;
+                target.Previous = newNode;
+                target.Previous.Next = target;
+                newNode.Previous = temp;
             }
-            Next = Next.Next;
+            current = current.Next;
         }
         count++;
         return newNode;
@@ -115,23 +145,60 @@ public class MyLinkedList<T> : ICollection<T>
     //}
     public MyLinkedListNode<T> AddAfter(MyLinkedListNode<T> target, T item)
     {
-        return new MyLinkedListNode<T>(item);
+        var current = First.Next;
+        var newNode = new MyLinkedListNode<T>(item);
+        while (current != null)
+        {
+            if (current == target)
+            {
+                var temp = target.Next;
+                target.Next = newNode;
+                target.Next.Previous = target;
+                newNode.Next = temp;
+            }
+            current = current.Next;
+        }
+        count++;
+        return newNode;
     }
     public void RemoveFirst()
     {
-
+        First = First.Next;
+        First.Previous = null;
     }
     public void RemoveLast()
     {
-
+        Last = Last.Previous;
+        Last.Next = null;
     }
     public MyLinkedListNode<T> Find(T item)
     {
-        return new MyLinkedListNode<T>(item); //수정
+        int i = Count;
+        var current = First;
+        while (current != null)
+        {
+            current = current.Next;
+            if (EqualityComparer<T>.Default.Equals(Last.Previous.Value, item))
+            {
+                return Last.Previous;
+            }
+            i--;
+        }
+        return null;
     }
-    public void FindLast(T item)
+    public MyLinkedListNode<T> FindLast(T item)
     {
-
+        int i = Count;
+        var current = Last;
+        while (current != null)
+        { 
+            current = current.Previous;
+            if (EqualityComparer<T>.Default.Equals(Last.Previous.Value, item))
+            {
+                return Last.Previous;
+            }
+        }
+        return null;
     }
 
     // ICollection<T> 구현 및 추가 메서드들...
